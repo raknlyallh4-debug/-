@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مساعد التلاوة - نظام متكامل ومطور</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background: #FFF8E1; height: 100vh; overflow: hidden; }
+
+        .app { display: flex; height: 100vh; padding: 6px; gap: 6px; }
+
+        .panel-left {
+            flex: 55; background: #fff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            display: flex; flex-direction: column; overflow: hidden; border: 1px solid #E0D4B7;
+        }
+        .header-bar {
+            background: #1B5E20; padding: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+        }
+        .header-bar input, .header-bar select {
+            padding: 8px; border: 1px solid rgba(255,255,255,0.4); border-radius: 6px;
+            background: rgba(255,255,255,0.1); color: #fff; font-size: 11px; outline: none; transition: 0.2s;
+        }
+        .header-bar input:focus, .header-bar select:focus { border-color: #fff; background: rgba(255,255,255,0.2); }
+        .header-bar input { flex: 1; min-width: 90px; }
+        .header-bar input::placeholder { color: #A5D6A7; }
+        .header-bar select { min-width: 80px; }
+        .header-bar select option { color: #000; background: #fff; }
+        
+        .btn {
+            padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer;
+            font-size: 11px; font-weight: bold; color: #fff; white-space: nowrap; transition: 0.2s;
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+        }
+        .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn-save { background: #FF9800; }
+        .btn-surah { background: #4CAF50; }
+        .btn-hizb { background: #9C27B0; }
+        .btn-clear { background: #D32F2F; padding: 6px 10px; font-size: 11px; }
+        .btn-stats { background: #2196F3; flex: 1; }
+        .btn-history { background: #607D8B; flex: 1; }
+        .btn-compare { background: #00BCD4; flex: 1; }
+        .btn-category { background: #E91E63; flex: 1; }
+        .btn-error { background: #F44336; flex: 1; padding: 10px; font-size: 13px; }
+        .btn-hesitate { background: #FF9800; flex: 1; padding: 10px; font-size: 13px; }
+
+        .info-row {
+            background: #E8F5E9; color: #1B5E20; text-align: center;
+            padding: 6px; font-weight: bold; font-size: 11px;
+            display: flex; justify-content: space-around; border-bottom: 1px solid #C8E6C9; flex-wrap: wrap;
+        }
+        .quran-area { flex: 1; overflow-y: auto; padding: 15px; background: #FAF9F5; }
+        .quran-text { font-size: 24px; color: #1B5E20; line-height: 2.3; text-align: center; word-spacing: 4px; }
+        .word {
+            cursor: pointer; padding: 2px 4px; border-radius: 4px; transition: 0.15s; display: inline-block;
+        }
+        .word:hover { background: #C8E6C9; color: #000; }
+
+        .panel-right {
+            flex: 45; background: #fff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            display: flex; flex-direction: column; overflow: hidden; border: 1px solid #E0D4B7;
+        }
+        .stats-bar {
+            background: #37474F; padding: 8px; display: flex; align-items: center; gap: 6px;
+        }
+        .stats-bar span { flex: 1; color: #fff; font-size: 11px; font-weight: 500; }
+
+        .empty-msg {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            color: #9E9E9E; font-size: 14px; text-align: center; padding: 20px; background: #FDFDFD;
+        }
+        .analysis-box { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+        .selected-word {
+            background: #E8F5E9; color: #1B5E20; text-align: center;
+            padding: 10px; font-weight: bold; font-size: 18px; border-bottom: 1px solid #C8E6C9;
+        }
+        .letters-row {
+            display: flex; gap: 6px; padding: 10px; overflow-x: auto; justify-content: flex-start;
+            min-height: 95px; align-items: center; background: #F9F9F9;
+        }
+        .letter-box {
+            min-width: 65px; height: 75px; background: #fff; border-radius: 8px; border: 1px solid #E0E0E0;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; transition: 0.15s; padding: 4px;
+        }
+        .letter-box:hover { background: #E3F2FD; border-color: #2196F3; }
+        .letter-box.active { background: #BBDEFB; border: 2px solid #2196F3; }
+        .letter-char { font-size: 24px; font-weight: bold; }
+        .letter-haraka { font-size: 12px; color: #FF5722; height: 18px; }
+
+        .divider { height: 1px; background: #E0E0E0; }
+        .current-info { padding: 6px 10px; font-weight: bold; font-size: 12px; color: #1B5E20; background: #F5F5F5; }
+        .rules-area { flex: 1; overflow-y: auto; padding: 10px; background: #fff; }
+        .rules-area h4 { color: #1B5E20; font-size: 13px; margin: 8px 0 4px; border-bottom: 1px solid #E8F5E9; padding-bottom: 2px; }
+        .rules-area p { color: #424242; font-size: 12px; padding: 2px 6px; }
+
+        .bottom-row { display: flex; gap: 4px; padding: 6px; background: #F5F5F5; border-top: 1px solid #E0E0E0; }
+
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); display: none; align-items: center;
+            justify-content: center; z-index: 1000; backdrop-filter: blur(2px);
+        }
+        .modal.show { display: flex; }
+        .modal-box {
+            background: #fff; border-radius: 12px; padding: 20px; width: 90%; max-width: 650px;
+            max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .modal-box h3 { color: #1B5E20; text-align: center; margin-bottom: 12px; }
+        .modal-box input, .modal-box select {
+            padding: 10px; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 8px; font-size: 13px; width: 100%; outline: none;
+        }
+        .modal-list { flex: 1; overflow-y: auto; list-style: none; border: 1px solid #EEE; border-radius: 6px; }
+        .modal-list li {
+            padding: 10px; border-bottom: 1px solid #eee; cursor: pointer; font-size: 13px; transition: 0.15s;
+        }
+        .modal-list li:hover { background: #E8F5E9; padding-right: 15px; }
+        .modal-close {
+            padding: 10px; background: #666; color: #fff; border: none;
+            border-radius: 6px; cursor: pointer; margin-top: 8px; font-weight: bold;
+        }
+        .modal-content { flex: 1; overflow-y: auto; font-size: 12px; line-height: 1.8; padding: 5px; }
+
+        .toast {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.85); color: #fff; padding: 10px 24px; border-radius: 30px;
+            font-size: 13px; z-index: 2000; opacity: 0; pointer-events: none; transition: 0.3s;
+        }
+        .toast.show { opacity: 1; }
+
+        .tag {
+            display: inline-block; padding: 3px 10px; border-radius: 12px;
+            font-size: 10px; color: #fff; margin: 2px; font-weight: 500;
+        }
+        .tag-cat-a { background: #F44336; }
+        .tag-cat-b { background: #FF9800; }
+        .tag-cat-c { background: #2196F3; }
+        .tag-cat-d { background: #4CAF50; }
+        .tag-level { background: #9C27B0; }
+        .tag-term { background: #00838F; }
+        .tag-halaqa { background: #795548; }
+        .tag-year { background: #5D4037; }
+        .tag-mudarris { background: #C62828; }
+        .tag-hafiz { background: #2E7D32; }
+        .tag-muqri { background: #1565C0; }
+        .tag-mujarrad { background: #757575; }
+        .tag-date { background: #37474F; font-size: 11px; padding: 4px 10px; }
+
+        .category-box {
+            padding: 12px; margin: 8px 0; border-radius: 8px; border: 2px solid #ddd;
+        }
+        .category-box h4 { margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+        .cat-a { border-color: #F44336; background: #FFEBEE; }
+        .cat-b { border-color: #FF9800; background: #FFF3E0; }
+        .cat-c { border-color: #2196F3; background: #E3F2FD; }
+        .cat-d { border-color: #4CAF50; background: #E8F5E9; }
+
+        th, td { padding: 6px; text-align: right; border-bottom: 1px solid #DDD; font-size: 11px; }
+        
+        .session-row {
+            padding: 10px; margin: 5px 0; border-radius: 6px; border: 1px solid #E0E0E0;
+            background: #FAFAFA; transition: 0.15s;
+        }
+        .session-row:hover { background: #F0F0F0; }
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <div class="panel-left">
+        <div class="header-bar">
+            <input type="text" id="studentName" placeholder="اسم الطالب">
+            <select id="studentSpecialty">
+                <option value="">التخصص</option>
+                <option value="mudarris">👨‍🏫 مُدرّس</option>
+                <option value="hafiz">📖 حافظ</option>
+                <option value="muqri">🎤 مُقرئ</option>
+                <option value="mujarrad">👤 مجرد</option>
+            </select>
+            <select id="studentLevel">
+                <option value="">المستوى</option>
+                <option value="1">الأول</option>
+                <option value="2">الثاني</option>
+                <option value="3">الثالث</option>
+                <option value="4">الرابع</option>
+            </select>
+            <select id="studentTerm">
+                <option value="">الترم</option>
+                <option value="1">الأول</option>
+                <option value="2">الثاني</option>
+            </select>
+            <select id="academicYear">
+                <option value="">السنة الدراسية</option>
+                <option value="1446-1447">1446-1447 هـ</option>
+                <option value="1447-1448">1447-1448 هـ</option>
+                <option value="1448-1449">1448-1449 هـ</option>
+                <option value="1449-1450">1449-1450 هـ</option>
+                <option value="1450-1451">1450-1451 هـ</option>
+            </select>
+            <select id="halaqaNumber"><option value="">القاعة</option></select>
+            <input type="date" id="sessionDate" title="تاريخ الجلسة" style="min-width:120px;">
+            <button class="btn btn-save" onclick="saveSession()" title="حفظ الجلسة">💾 حفظ</button>
+            <button class="btn btn-surah" onclick="showSurahs()">📖</button>
+            <button class="btn btn-hizb" onclick="showHizbs()">📦</button>
+        </div>
+        <div class="info-row">
+            <span id="surahName">📖 الفاتحة</span>
+            <span id="hizbInfo">📦 حزب 1</span>
+            <span id="dateInfo" style="font-size:10px;color:#666;"></span>
+        </div>
+        <div class="quran-area" id="quranArea"><div class="quran-text" id="quranText"></div></div>
+    </div>
+
+    <div class="panel-right">
+        <div class="stats-bar">
+            <span id="statsText">📊 أخطاء: 0 | ترددات: 0 | إجمالي: 0</span>
+            <span id="categoryBadge"></span>
+            <button class="btn btn-clear" onclick="clearSession()">🗑️</button>
+        </div>
+        <div class="empty-msg" id="emptyMsg">👆 اضغط على أي كلمة من القرآن لبدء التحليل</div>
+        <div class="analysis-box" id="analysisBox">
+            <div class="selected-word" id="selWord">📝 الكلمة</div>
+            <div class="letters-row" id="lettersRow"></div>
+            <div class="divider"></div>
+            <div class="current-info" id="currentInfo">🔍 اختر حرفاً</div>
+            <div class="rules-area" id="rulesArea"></div>
+        </div>
+        <div class="bottom-row">
+            <button class="btn btn-stats" onclick="showStats()">📊</button>
+            <button class="btn btn-history" onclick="showHistory()">📋</button>
+            <button class="btn btn-compare" onclick="showCompare()">📈</button>
+            <button class="btn btn-category" onclick="showCategories()">🏷️</button>
+        </div>
+    </div>
+</div>
+
+<!-- النوافذ المنبثقة -->
+<div class="modal" id="surahModal"><div class="modal-box"><h3>📖 اختر سورة</h3><input type="text" id="surahSearch" placeholder="🔍 بحث..." oninput="filterSurahs()"><ul class="modal-list" id="surahList"></ul><button class="modal-close" onclick="hideSurahs()">إلغاء</button></div></div>
+<div class="modal" id="hizbModal"><div class="modal-box"><h3>📦 اختر حزب</h3><input type="text" id="hizbSearch" placeholder="🔍 بحث..." oninput="filterHizbs()"><ul class="modal-list" id="hizbList"></ul><button class="modal-close" onclick="hideHizbs()">إلغاء</button></div></div>
+<div class="modal" id="statsModal"><div class="modal-box"><h3>📊 إحصائيات</h3><div class="modal-content" id="statsContent"></div><button class="modal-close" onclick="hideStats()">حسنًا</button></div></div>
+<div class="modal" id="historyModal"><div class="modal-box"><h3>📋 سجل الطلاب</h3><div style="display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap;">
+<select id="filterYear" onchange="showHistory()" style="flex:1;padding:6px;min-width:90px;"><option value="">كل السنوات</option></select>
+<select id="filterLevel" onchange="showHistory()" style="flex:1;padding:6px;min-width:80px;"><option value="">كل المستويات</option><option value="1">الأول</option><option value="2">الثاني</option><option value="3">الثالث</option><option value="4">الرابع</option></select>
+<select id="filterCategory" onchange="showHistory()" style="flex:1;padding:6px;min-width:70px;"><option value="">كل الفئات</option><option value="A">فئة أ</option><option value="B">فئة ب</option><option value="C">فئة ج</option><option value="D">فئة د</option></select>
+<select id="filterSpecialty" onchange="showHistory()" style="flex:1;padding:6px;min-width:80px;"><option value="">كل التخصصات</option><option value="mudarris">مُدرّس</option><option value="hafiz">حافظ</option><option value="muqri">مُقرئ</option><option value="mujarrad">مجرد</option></select></div><div class="modal-content" id="historyContent"></div><button class="modal-close" onclick="hideHistory()">إغلاق</button><button class="btn btn-clear" style="margin-top:6px;width:100%;" onclick="clearHistory()">🗑️ مسح الكل</button></div></div>
+<div class="modal" id="compareModal"><div class="modal-box"><h3>📈 مقارنة الأداء</h3><select id="compareStudent" onchange="updateCompare()"><option value="">اختر طالب</option></select><div class="modal-content" id="compareContent"></div><button class="modal-close" onclick="hideCompare()">إغلاق</button></div></div>
+<div class="modal" id="categoryModal"><div class="modal-box"><h3>🏷️ تصنيف الفئات</h3><div class="modal-content" id="categoryContent"></div><button class="modal-close" onclick="hideCategories()">إغلاق</button></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== بيانات الحروف ====================
+var letterInfo = {
+    'ا':{n:'ألف',p:['استفال','جهر','رخاوة','منفتح']},'ب':{n:'باء',p:['استفال','جهر','شدة','منفتح','مذلق','مقلقل']},
+    'ت':{n:'تاء',p:['استفال','همس','شدة','منفتح']},'ث':{n:'ثاء',p:['استفال','همس','رخاوة','منفتح']},
+    'ج':{n:'جيم',p:['استفال','جهر','شدة','منفتح','مقلقل']},'ح':{n:'حاء',p:['استفال','همس','رخاوة','منفتح']},
+    'خ':{n:'خاء',p:['استعلاء','همس','رخاوة','منفتح']},'د':{n:'دال',p:['استفال','جهر','شدة','منفتح','مقلقل']},
+    'ذ':{n:'ذال',p:['استفال','جهر','رخاوة','منفتح']},'ر':{n:'راء',p:['استفال','جهر','توسط','منفتح','مذلق','متكرر']},
+    'ز':{n:'زاي',p:['استفال','جهر','رخاوة','منفتح','مصفر']},'س':{n:'سين',p:['استفال','همس','رخاوة','منفتح','مصفر']},
+    'ش':{n:'شين',p:['استفال','همس','رخاوة','منفتح','متفشي']},'ص':{n:'صاد',p:['استعلاء','همس','رخاوة','مطبق','مصفر']},
+    'ض':{n:'ضاد',p:['استعلاء','جهر','رخاوة','مطبق']},'ط':{n:'طاء',p:['استعلاء','جهر','شدة','مطبق','مقلقل']},
+    'ظ':{n:'ظاء',p:['استعلاء','جهر','رخاوة','مطبق']},'ع':{n:'عين',p:['استفال','جهر','رخاوة','منفتح']},
+    'غ':{n:'غين',p:['استعلاء','جهر','رخاوة','منفتح']},'ف':{n:'فاء',p:['استفال','همس','رخاوة','منفتح','مذلق']},
+    'ق':{n:'قاف',p:['استعلاء','جهر','شدة','منفتح','مقلقل']},'ك':{n:'كاف',p:['استفال','همس','شدة','منفتح']},
+    'ل':{n:'لام',p:['استفال','جهر','توسط','منفتح','مذلق']},'م':{n:'ميم',p:['استفال','جهر','توسط','منفتح','مذلق']},
+    'ن':{n:'نون',p:['استفال','جهر','توسط','منفتح','مذلق']},'ه':{n:'هاء',p:['استفال','همس','رخاوة','منفتح']},
+    'و':{n:'واو',p:['استفال','جهر','رخاوة','منفتح']},'ي':{n:'ياء',p:['استفال','جهر','رخاوة','منفتح']},
+    'ء':{n:'همزة',p:['استفال','جهر','شدة','منفتح']}
+};
+
+var harakatNames = {'َ':'فتحة','ُ':'ضمة','ِ':'كسرة','ْ':'سكون','ّ':'شدة','ً':'تنوين فتح','ٌ':'تنوين ضم','ٍ':'تنوين كسر','ٰ':'خنجرية'};
+var makharijSifatLetters = ['خ','ص','ض','غ','ط','ق','ظ','ر','ز','س','ش','ف','ث','ذ','ج','ح','ع','ه','ء'];
+
+var specialties = {
+    'mudarris': { name: 'مُدرّس', icon: '👨‍🏫', desc: 'الحفظ والإتقان والتدريس', color: '#C62828', tag: 'tag-mudarris' },
+    'hafiz':     { name: 'حافظ', icon: '📖', desc: 'حافظ للقرآن', color: '#2E7D32', tag: 'tag-hafiz' },
+    'muqri':     { name: 'مُقرئ', icon: '🎤', desc: 'صوت جميل', color: '#1565C0', tag: 'tag-muqri' },
+    'mujarrad':  { name: 'مجرد', icon: '👤', desc: 'لا تخصص', color: '#757575', tag: 'tag-mujarrad' }
+};
+
+var surahs = '001|الفاتحة,002|البقرة,003|آل عمران,004|النساء,005|المائدة,006|الأنعام,007|الأعراف,008|الأنفال,009|التوبة,010|يونس,011|هود,012|يوسف,013|الرعد,014|إبراهيم,015|الحجر,016|النحل,017|الإسراء,018|الكهف,019|مريم,020|طه,021|الأنبياء,022|الحج,023|المؤمنون,024|النور,025|الفرقان,026|الشعراء,027|النمل,028|القصص,029|العنكبوت,030|الروم,031|لقمان,032|السجدة,033|الأحزاب,034|سبأ,035|فاطر,036|يس,037|الصافات,038|ص,039|الزمر,040|غافر,041|فصلت,042|الشورى,043|الزخرف,044|الدخان,045|الجاثية,046|الأحقاف,047|محمد,048|الفتح,049|الحجرات,050|ق,051|الذاريات,052|الطور,053|النجم,054|القمر,055|الرحمن,056|الواقعة,057|الحديد,058|المجادلة,059|الحشر,060|الممتحنة,061|الصف,062|الجمعة,063|المنافقون,064|التغابن,065|الطلاق,066|التحريم,067|الملك,068|القلم,069|الحاقة,070|المعارج,071|نوح,072|الجن,073|المزمل,074|المدثر,075|القيامة,076|الإنسان,077|المرسلات,078|النبأ,079|النازعات,080|عبس,081|التكوير,082|الإنفطار,083|المطففين,084|الإنشقاق,085|البروج,086|الطارق,087|الأعلى,088|الغاشية,089|الفجر,090|البلد,091|الشمس,092|الليل,093|الضحى,094|الشرح,095|التين,096|العلق,097|القدر,098|البينة,099|الزلزلة,100|العاديات,101|القارعة,102|التكاثر,103|العصر,104|الهمزة,105|الفيل,106|قريش,107|الماعون,108|الكوثر,109|الكافرون,110|النصر,111|المسد,112|الإخلاص,113|الفلق,114|الناس'.split(',');
+var hizbs = []; for(var h=1; h<=60; h++) hizbs.push({num:h, name:'الحزب '+h, file:'hizb_'+h+'.txt'});
+var surahName='الفاتحة', currentHizb=1, selectedWord='', selectedWordFull='', stats=[];
+var academicYears = ['1446-1447','1447-1448','1448-1449','1449-1450','1450-1451'];
+
+var categorySessions = {
+    'A':{name:'فئة أ',sessions:3,days:'الأحد-الثلاثاء-الأربعاء',color:'#F44336',desc:'حركات وتشكيل (>3)'},
+    'B':{name:'فئة ب',sessions:2,days:'السبت-الإثنين',color:'#FF9800',desc:'تجويد بسيط (1-3)'},
+    'C':{name:'فئة ج',sessions:1,days:'الخميس',color:'#2196F3',desc:'مخارج وصفات (>3)'},
+    'D':{name:'فئة د',sessions:0,days:'بدون جلسات',color:'#4CAF50',desc:'لا أخطاء'}
+};
+
+var fatinaTextFallback = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ الرَّحْمَٰنِ الرَّحِيمِ مَالِكِ يَوْمِ الدِّينِ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ";
+
+// ضبط التاريخ لليوم
+function setTodayDate() {
+    var today = new Date();
+    var dd = String(today.getDate()).padStart(2,'0');
+    var mm = String(today.getMonth()+1).padStart(2,'0');
+    var yyyy = today.getFullYear();
+    document.getElementById('sessionDate').value = yyyy+'-'+mm+'-'+dd;
+    document.getElementById('dateInfo').textContent = '📅 '+dd+'/'+mm+'/'+yyyy;
+}
+
+// ==================== دوال ====================
+function toast(m){ var t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); setTimeout(function(){t.classList.remove('show')},2000); }
+
+function updateStats(){
+    var e=stats.filter(function(s){return s.a.indexOf('خطأ')>=0}).length;
+    var h=stats.filter(function(s){return s.a.indexOf('تردد')>=0}).length;
+    document.getElementById('statsText').textContent='📊 أخطاء: '+e+' | ترددات: '+h+' | إجمالي: '+stats.length;
+    updateCategoryBadge();
+}
+
+function letterColor(p){ 
+    if(!p) return '#424242'; 
+    if(p.indexOf('استعلاء')>=0) return '#D32F2F'; 
+    if(p.indexOf('همس')>=0) return '#1976D2'; 
+    if(p.indexOf('جهر')>=0) return '#388E3C'; 
+    if(p.indexOf('شدة')>=0) return '#F57C00'; 
+    return '#424242'; 
+}
+
+function analyzeErrors(l){
+    var ha=0, ta=0, ma=0;
+    for(var i=0; i<l.length; i++){ 
+        var a=l[i].a; 
+        if(a.indexOf('خطأ')<0) continue;
+        if(l[i].errorType.indexOf('حركات')>=0) ha++;
+        else if(l[i].errorType.indexOf('مخارج')>=0) ma++;
+        else ta++;
+    }
+    return {haraka:ha, tajweed:ta, makharij:ma, total:l.filter(function(x){return x.a.indexOf('خطأ')>=0}).length};
+}
+
+function determineCategory(l){ 
+    var a=analyzeErrors(l); 
+    if(a.total===0) return 'D'; 
+    if(a.haraka>3) return 'A'; 
+    if(a.makharij>3) return 'C'; 
+    if(a.tajweed>0 || (a.haraka>0 && a.haraka<=3)) return 'B'; 
+    return 'D'; 
+}
+
+function getCategoryInfo(c){ return categorySessions[c]||categorySessions['D']; }
+
+function updateCategoryBadge(){ 
+    var c=determineCategory(stats); 
+    var i=getCategoryInfo(c); 
+    document.getElementById('categoryBadge').innerHTML='<span class="tag tag-cat-'+c.toLowerCase()+'">'+i.name+' | '+i.sessions+' ج</span>'; 
+}
+
+function initHalaqat(){ 
+    var s=document.getElementById('halaqaNumber'); 
+    s.innerHTML = '<option value="">القاعة</option>';
+    for(var i=1;i<=100;i++){ var o=document.createElement('option'); o.value=i; o.textContent='قاعة '+i; s.appendChild(o); } 
+}
+
+function loadSurah(f,n){ 
+    surahName=n; document.getElementById('surahName').textContent='📖 '+n; 
+    if(n==='الفاتحة'){ renderQuran(fatinaTextFallback); return; }
+    fetch(f).then(function(r){return r.text()}).then(function(t){renderQuran(t)}).catch(function(){ renderQuran('نص سورة '+n); }); 
+}
+
+function loadHizb(f,n){ 
+    currentHizb=n; document.getElementById('hizbInfo').textContent='📦 حزب '+n; 
+    fetch(f).then(function(r){return r.text()}).then(function(t){renderQuran(t)}).catch(function(){ renderQuran('نص الحزب '+n); }); 
+}
+
+function renderQuran(t){
+    var d=document.getElementById('quranText'); d.innerHTML='';
+    var w=t.split(/\s+/);
+    for(var i=0;i<w.length;i++){ 
+        var wd=w[i]; if(!wd.trim())continue;
+        var s=document.createElement('span'); s.className='word'; s.textContent=wd;
+        s.onclick=(function(word){return function(){onWordClick(word)}})(wd);
+        d.appendChild(s); d.appendChild(document.createTextNode(' '));
+    }
+}
+
+function onWordClick(w){
+    var c=w.replace(/[\u064B-\u0652ًٌٍَُِّْٰ،.؟!؛:٫٬]/g,''); if(!c)return;
+    selectedWord=c; selectedWordFull=w;
+    document.getElementById('selWord').textContent='📝 '+w;
+    document.getElementById('emptyMsg').style.display='none';
+    document.getElementById('analysisBox').style.display='flex';
+    showLetters(c,w);
+}
+
+function showLetters(cl,fl){
+    var r=document.getElementById('lettersRow'); r.innerHTML='';
+    var units=[], i=0;
+    while(i<fl.length){ var char=fl[i]; if(/[،.؟!؛:٫٬\s]/.test(char)){i++;continue;} if('ًٌٍَُِّْٰ'.indexOf(char)===-1){var unit={letter:char,harakat:''};i++;while(i<fl.length&&'ًٌٍَُِّْٰ'.indexOf(fl[i])!==-1){unit.harakat+=fl[i];i++;}units.push(unit);}else{i++;} }
+    for(var j=0;j<units.length;j++){ var p=units[j].letter,h=units[j].harakat,inf=letterInfo[p]||{n:p,p:['غير معروف']};
+        var b=document.createElement('div');b.className='letter-box';
+        b.onclick=(function(pp,hh,ii){return function(){var all=r.querySelectorAll('.letter-box');for(var k=0;k<all.length;k++)all[k].classList.remove('active');this.classList.add('active');showRules(pp,hh,ii);}})(p,h,inf);
+        b.innerHTML='<div class="letter-char" style="color:'+letterColor(inf.p)+'">'+p+'</div><div class="letter-haraka">'+(h||'◌ْ')+'</div>';r.appendChild(b);
+    }
+    document.getElementById('rulesArea').innerHTML='';document.getElementById('currentInfo').textContent='🔍 اختر حرفاً';
+}
+
+function showRules(ltr,hrk,inf){
+    var ar=document.getElementById('rulesArea'),hn=[];
+    for(var i=0;i<hrk.length;i++){if(harakatNames[hrk[i]])hn.push(harakatNames[hrk[i]]);}
+    document.getElementById('currentInfo').textContent='🔍 حرف الـ'+inf.n+' '+(hrk?'['+hrk+']':'[ساكن]');
+    var et='';if(makharijSifatLetters.indexOf(ltr)>=0)et='مخارج وصفات';else if(hn.length>0)et='حركات وتشكيل';else et='تجويد بسيط';
+    var h='';if(inf){h+='<h4>📋 صفات الحرف</h4><p>الاسم: '+inf.n+'</p>';for(var j=0;j<inf.p.length;j++)h+='<p>• '+inf.p[j]+'</p>';}
+    h+='<h4>📌 الحركة</h4>';if(hn.length>0){for(var k=0;k<hn.length;k++)h+='<p>• '+hn[k]+'</p>';}else{h+='<p>• سكون</p>';}
+    if(ltr==='ر'){h+='<h4>🔴 أحكام الراء</h4>';if(hrk.indexOf('َ')>=0||hrk.indexOf('ُ')>=0)h+='<p>• تفخيم</p>';else if(hrk.indexOf('ِ')>=0)h+='<p>• ترقيق</p>';else h+='<p>• تفخيم/ترقيق حسب ما قبلها</p>';}
+    h+='<h4>✏️ رصد</h4><div style="display:flex;gap:6px;margin-top:6px;">';
+    h+='<button class="btn btn-error" onclick="addStat(\'خطأ\',\''+selectedWord+'\',\''+ltr+'\',\''+et+'\')">❌ خطأ ('+et+')</button>';
+    h+='<button class="btn btn-hesitate" onclick="addStat(\'تردد\',\''+selectedWord+'\',\''+ltr+'\',\''+et+'\')">⏸️ تردد</button></div>';
+    ar.innerHTML=h;
+}
+
+function addStat(tp,wd,ltr,et){ 
+    stats.push({w:wd,a:tp+' في حرف \''+ltr+'\' من كلمة \''+wd+'\' ('+et+')',t:Date.now(),errorType:et}); 
+    updateStats();toast('تم رصد '+tp); 
+}
+
+function clearSession(){ 
+    if(stats.length===0){toast('الجلسة فارغة');return;} 
+    if(confirm('مسح جميع ملاحظات الجلسة؟')){stats=[];updateStats();document.getElementById('analysisBox').style.display='none';document.getElementById('emptyMsg').style.display='flex';toast('تم مسح الجلسة');} 
+}
+
+function getSessionDate(){
+    var d = document.getElementById('sessionDate').value;
+    if(d) return d;
+    var today = new Date();
+    return today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+}
+
+function formatDateArabic(d){
+    var parts = d.split('-');
+    if(parts.length===3) return parts[2]+'/'+parts[1]+'/'+parts[0];
+    return d;
+}
+
+function saveSession(){
+    var info={ 
+        name:document.getElementById('studentName').value.trim(), 
+        specialty:document.getElementById('studentSpecialty').value, 
+        level:document.getElementById('studentLevel').value, 
+        term:document.getElementById('studentTerm').value,
+        academicYear:document.getElementById('academicYear').value, 
+        halaqa:document.getElementById('halaqaNumber').value,
+        sessionDate:getSessionDate()
+    };
+    if(!info.name){toast('⚠️ اكتب اسم الطالب');return;} 
+    if(stats.length===0){toast('⚠️ لا توجد ملاحظات');return;}
+    
+    var history=JSON.parse(localStorage.getItem('qh')||'[]');
+    var errors=stats.filter(function(x){return x.a.indexOf('خطأ')>=0}).length;
+    var total=stats.length, accuracy=total>0?(((total-errors)/total)*100).toFixed(1):100;
+    var analysis=analyzeErrors(stats), category=determineCategory(stats), catInfo=getCategoryInfo(category);
+    var specInfo=specialties[info.specialty]||specialties['mujarrad'];
+    
+    history.push({
+        name:info.name,specialty:info.specialty,specialtyName:specInfo.name,
+        level:info.level,term:info.term,academicYear:info.academicYear,halaqa:info.halaqa,
+        surah:surahName,hizb:currentHizb,errors:errors,total:total,accuracy:parseFloat(accuracy),
+        harakaErrors:analysis.haraka,tajweedErrors:analysis.tajweed,makharijErrors:analysis.makharij,
+        category:category,categoryName:catInfo.name,sessions:catInfo.sessions,days:catInfo.days,
+        sessionDate:info.sessionDate,dateFormatted:formatDateArabic(info.sessionDate),
+        timestamp:Date.now()
+    });
+    
+    localStorage.setItem('qh',JSON.stringify(history));
+    stats=[];updateStats(); 
+    document.getElementById('studentName').value='';
+    document.getElementById('analysisBox').style.display='none';
+    document.getElementById('emptyMsg').style.display='flex';
+    toast('💾 تم الحفظ - '+catInfo.name+' | 📅 '+formatDateArabic(info.sessionDate));
+    setTodayDate();
+}
+
+function showStats(){
+    if(stats.length===0){toast('لا توجد بيانات');return;}
+    var a=analyzeErrors(stats),e=stats.filter(function(x){return x.a.indexOf('خطأ')>=0}).length;
+    var t=stats.length,ac=t>0?(((t-e)/t)*100).toFixed(1):100;
+    var c=determineCategory(stats),i=getCategoryInfo(c);
+    var h='<p>📖 '+surahName+' | 📦 حزب '+currentHizb+'</p>';
+    h+='<p>📅 تاريخ الجلسة: '+formatDateArabic(getSessionDate())+'</p><br>';
+    h+='<p>📊 إجمالي: '+t+' | ❌ أخطاء: '+e+' | ✅ دقة: '+ac+'%</p><hr>';
+    h+='<h4>🏷️ الفئة:</h4><p><span class="tag tag-cat-'+c.toLowerCase()+'">'+i.name+'</span></p>';
+    h+='<p>📅 '+i.days+' ('+i.sessions+' جلسات)</p><hr>';
+    h+='<p>🔤 حركات: '+a.haraka+' | 📖 تجويد: '+a.tajweed+' | 🗣️ مخارج: '+a.makharij+'</p>';
+    document.getElementById('statsContent').innerHTML=h;document.getElementById('statsModal').classList.add('show');
+}
+function hideStats(){document.getElementById('statsModal').classList.remove('show');}
+
+function showCategories(){
+    var history=JSON.parse(localStorage.getItem('qh')||'[]');
+    var cats={A:[],B:[],C:[],D:[]},done={};
+    for(var i=history.length-1;i>=0;i--){var h=history[i];if(done[h.name])continue;done[h.name]=true;if(cats[h.category])cats[h.category].push(h);}
+    var html='',co=['A','B','C','D'];
+    for(var c=0;c<co.length;c++){
+        var cat=co[c],info=categorySessions[cat];
+        html+='<div class="category-box cat-'+cat.toLowerCase()+'"><h4><span class="tag tag-cat-'+cat.toLowerCase()+'">'+info.name+'</span> '+info.desc+'</h4>';
+        html+='<p>📅 '+info.days+' | 👥 '+cats[cat].length+' طالب</p>';
+        if(cats[cat].length>0){
+            html+='<table style="width:100%;font-size:10px;border-collapse:collapse;margin-top:6px;background:#fff;"><tr style="background:#eee;"><th>الاسم</th><th>تخصص</th><th>مستوى</th><th>قاعة</th><th>دقة</th><th>آخر تاريخ</th></tr>';
+            for(var s=0;s<cats[cat].length;s++){var st=cats[cat][s],sp=specialties[st.specialty]||specialties['mujarrad'];
+                html+='<tr><td>'+st.name+'</td><td>'+sp.icon+'</td><td>'+(st.level||'-')+'</td><td>'+(st.halaqa||'-')+'</td><td style="color:'+(st.accuracy>=80?'#4CAF50':st.accuracy>=50?'#FF9800':'#F44336')+'">'+st.accuracy+'%</td><td>'+(st.dateFormatted||'-')+'</td></tr>';}
+            html+='</table>';}
+        html+='</div>';}
+    document.getElementById('categoryContent').innerHTML=html;document.getElementById('categoryModal').classList.add('show');
+}
+function hideCategories(){document.getElementById('categoryModal').classList.remove('show');}
+
+function populateYearFilter(){
+    var history=JSON.parse(localStorage.getItem('qh')||'[]');
+    var sel=document.getElementById('filterYear');
+    var currentVal=sel.value;
+    sel.innerHTML='<option value="">كل السنوات</option>';
+    var years={};
+    for(var i=0;i<history.length;i++){if(history[i].academicYear)years[history[i].academicYear]=true;}
+    for(var y in years){var o=document.createElement('option');o.value=y;o.textContent=y+' هـ';if(y===currentVal)o.selected=true;sel.appendChild(o);}
+}
+
+function showHistory(){
+    populateYearFilter();
+    var history=JSON.parse(localStorage.getItem('qh')||'[]');
+    var fy=document.getElementById('filterYear').value,fl=document.getElementById('filterLevel').value;
+    var fc=document.getElementById('filterCategory').value,fs=document.getElementById('filterSpecialty').value;
+    if(fy)history=history.filter(function(h){return h.academicYear==fy});
+    if(fl)history=history.filter(function(h){return h.level==fl});
+    if(fc)history=history.filter(function(h){return h.category==fc});
+    if(fs)history=history.filter(function(h){return h.specialty==fs});
+    if(history.length===0){document.getElementById('historyContent').innerHTML='<p style="text-align:center;color:#999;padding:20px;">لا توجد سجلات</p>';document.getElementById('historyModal').classList.add('show');return;}
+    
+    var html='<p>📚 '+history.length+' جلسة</p>';
+    for(var i=history.length-1;i>=0;i--){
+        var h=history[i],sp=specialties[h.specialty]||specialties['mujarrad'];
+        html+='<div class="session-row">';
+        html+='<p><b>🎓 '+h.name+'</b> <span class="tag tag-date">📅 '+(h.dateFormatted||h.sessionDate||'-')+'</span></p>';
+        html+='<p style="margin:4px 0;">';
+        html+='<span class="tag '+sp.tag+'">'+sp.icon+' '+sp.name+'</span> ';
+        if(h.academicYear)html+='<span class="tag tag-year">'+h.academicYear+'</span> ';
+        if(h.level)html+='<span class="tag tag-level">م '+h.level+'</span> ';
+        if(h.term)html+='<span class="tag tag-term">ترم '+h.term+'</span> ';
+        if(h.halaqa)html+='<span class="tag tag-halaqa">قاعة '+h.halaqa+'</span> ';
+        html+='<span class="tag tag-cat-'+h.category.toLowerCase()+'">'+h.categoryName+'</span></p>';
+        html+='<p style="font-size:11px;color:#555;">📖 '+h.surah+' | حزب '+h.hizb+' | ✅ '+h.accuracy+'% | ❌ '+h.errors+'/'+h.total+' | 📚 '+h.sessions+' ج</p>';
+        html+='</div>';}
+    document.getElementById('historyContent').innerHTML=html;document.getElementById('historyModal').classList.add('show');
+}
+function hideHistory(){document.getElementById('historyModal').classList.remove('show');}
+function clearHistory(){if(confirm('⚠️ حذف جميع السجلات؟')){localStorage.removeItem('qh');hideHistory();toast('تم مسح السجل');}}
+
+function showCompare(){
+    var history=JSON.parse(localStorage.getItem('qh')||'[]'),sel=document.getElementById('compareStudent');
+    var currentVal=sel.value;sel.innerHTML='<option value="">اختر طالب</option>';
+    var students={};for(var i=0;i<history.length;i++)students[history[i].name]=true;
+    for(var n in students){var o=document.createElement('option');o.value=n;o.textContent=n;if(n===currentVal)o.selected=true;sel.appendChild(o);}
+    document.getElementById('compareContent').innerHTML='<p style="padding:15px;text-align:center;color:#888;">اختر طالباً</p>';document.getElementById('compareModal').classList.add('show');
+}
+function hideCompare(){document.getElementById('compareModal').classList.remove('show');}
+
+function updateCompare(){
+    var name=document.getElementById('compareStudent').value;if(!name)return;
+    var history=JSON.parse(localStorage.getItem('qh')||'[]'),ss=history.filter(function(h){return h.name==name});
+    ss.sort(function(a,b){return a.timestamp-b.timestamp});if(ss.length===0){document.getElementById('compareContent').innerHTML='<p>لا توجد جلسات</p>';return;}
+    var sp=specialties[ss[0].specialty]||specialties['mujarrad'];
+    var html='<div style="background:#F9F9F9;padding:10px;border-radius:6px;margin-bottom:8px;"><h4>📈 '+name+'</h4><p>الجلسات: '+ss.length+'</p></div>';
+    if(ss.length>=2){var f=ss[0],l=ss[ss.length-1];var diff=(l.accuracy-f.accuracy).toFixed(1);html+='<p>📊 الارتقاء: <b style="color:'+(diff>=0?'#4CAF50':'#F44336')+'">'+(diff>0?'+':'')+diff+'%</b></p>';html+='<p>🏷️ <span class="tag tag-cat-'+f.category.toLowerCase()+'">'+f.categoryName+'</span> → <span class="tag tag-cat-'+l.category.toLowerCase()+'">'+l.categoryName+'</span></p>';}
+    html+='<table style="width:100%;font-size:10px;border-collapse:collapse;background:#fff;"><tr style="background:#E8F5E9;"><th>التاريخ</th><th>السورة</th><th>الفئة</th><th>الدقة</th><th>الجلسات</th></tr>';
+    for(var i=0;i<ss.length;i++){html+='<tr><td>'+(ss[i].dateFormatted||'-')+'</td><td>'+ss[i].surah+'</td><td><span class="tag tag-cat-'+ss[i].category.toLowerCase()+'">'+ss[i].categoryName+'</span></td><td style="color:'+(ss[i].accuracy>=80?'#4CAF50':ss[i].accuracy>=50?'#FF9800':'#F44336')+'">'+ss[i].accuracy+'%</td><td>'+ss[i].sessions+'</td></tr>';}
+    html+='</table>';document.getElementById('compareContent').innerHTML=html;
+}
+
+function showSurahs(){
+    var list=document.getElementById('surahList');list.innerHTML='';
+    for(var i=0;i<surahs.length;i++){var p=surahs[i].split('|');var li=document.createElement('li');li.textContent=p[0]+'. '+p[1];
+        li.onclick=(function(num,name){return function(){loadSurah(num+'_'+name+'.txt',name);stats=[];updateStats();document.getElementById('analysisBox').style.display='none';document.getElementById('emptyMsg').style.display='flex';hideSurahs();toast('سورة '+name)}})(p[0],p[1]);list.appendChild(li);}
+    document.getElementById('surahSearch').value='';document.getElementById('surahModal').classList.add('show');
+}
+function hideSurahs(){document.getElementById('surahModal').classList.remove('show');}
+function filterSurahs(){var q=document.getElementById('surahSearch').value;var items=document.getElementById('surahList').querySelectorAll('li');for(var i=0;i<items.length;i++)items[i].style.display=items[i].textContent.indexOf(q)>=0?'':'none';}
+
+function showHizbs(){
+    var list=document.getElementById('hizbList');list.innerHTML='';
+    for(var i=0;i<hizbs.length;i++){var li=document.createElement('li');li.textContent=hizbs[i].num+'. '+hizbs[i].name;
+        li.onclick=(function(file,num){return function(){loadHizb(file,num);stats=[];updateStats();document.getElementById('analysisBox').style.display='none';document.getElementById('emptyMsg').style.display='flex';hideHizbs();toast('حزب '+num)}})(hizbs[i].file,hizbs[i].num);list.appendChild(li);}
+    document.getElementById('hizbSearch').value='';document.getElementById('hizbModal').classList.add('show');
+}
+function hideHizbs(){document.getElementById('hizbModal').classList.remove('show');}
+function filterHizbs(){var q=document.getElementById('hizbSearch').value;var items=document.getElementById('hizbList').querySelectorAll('li');for(var i=0;i<items.length;i++)items[i].style.display=items[i].textContent.indexOf(q)>=0?'':'none';}
+
+window.onload=function(){initHalaqat();updateStats();setTodayDate();loadSurah('001_الفاتحة.txt','الفاتحة')};
+window.onclick=function(e){if(e.target.classList.contains('modal')){e.target.classList.remove('show');}};
+</script>
+</body>
+</html>
